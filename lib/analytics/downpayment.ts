@@ -62,9 +62,11 @@ export const downpayment: Analysis = {
       api: d.n ? round((d.api / d.n) * 100, 1) : null,
       der: d.n ? round((d.der / d.n) * 100, 1) : null,
     })));
-    const apiDays = days.filter((d) => d.api > 0);
-    const firstApi = apiDays[0]?.day ?? null;
+    const anyApi = days.some((d) => d.api > 0);
     const shareDer = days.reduce((a, d) => a + d.der, 0) / Math.max(1, days.reduce((a, d) => a + d.api + d.der, 0));
+
+    // tiny shares would round to "0 %" although reconstructed values exist
+    const derPct = shareDer > 0 && shareDer < 0.001 ? `< ${fmt.pct(0.1, false)}` : fmt.pct(shareDer * 100, false);
 
     const blocks: Block[] = [
       {
@@ -74,7 +76,7 @@ export const downpayment: Analysis = {
           { label: t("analytics.downpayment.s.discount"), value: fmt.eur(disc), hint: t("analytics.downpayment.s.discountHint") },
           { label: t("analytics.downpayment.s.red12"), value: `−${fmt.eur(total / 12)}`, hint: t("analytics.downpayment.s.red12Hint"), info: "dp_price" },
           { label: t("analytics.downpayment.s.gap"), value: last.p != null && last.dp != null ? fmt.eur(last.p - last.dp) : "–", hint: t("analytics.downpayment.s.gapHint") },
-          { label: t("analytics.downpayment.s.derived"), value: fmt.pct(shareDer * 100, false), hint: firstApi ? t("analytics.downpayment.s.derivedHint", { d: fmt.date(firstApi) }) : t("analytics.downpayment.s.derivedNone") },
+          { label: t("analytics.downpayment.s.derived"), value: derPct, hint: anyApi ? t("analytics.downpayment.s.derivedHint") : t("analytics.downpayment.s.derivedNone") },
         ],
       },
       {
@@ -131,9 +133,13 @@ export const downpayment: Analysis = {
       t("analytics.downpayment.k.two", { a: fmt.eur(amt), r: fmt.eur(total / 12) }),
       t("analytics.downpayment.k.saving", { d: fmt.eur(disc), a: fmt.eur(amt) }),
       changes.length ? t("analytics.downpayment.k.changes", { n: changes.length }) : t("analytics.downpayment.noChanges"),
-      firstApi
-        ? t("analytics.downpayment.k.derived", { p: fmt.pct(shareDer * 100, false), d: fmt.date(firstApi) })
-        : t("analytics.downpayment.s.derivedNone"),
+      !anyApi
+        ? t("analytics.downpayment.s.derivedNone")
+        : shareDer === 0
+          ? t("analytics.downpayment.k.derivedZero")
+          : shareDer < 0.01
+          ? t("analytics.downpayment.k.derivedRare", { p: derPct })
+          : t("analytics.downpayment.k.derived", { p: derPct }),
     ];
     return { takeaways, blocks };
   },
