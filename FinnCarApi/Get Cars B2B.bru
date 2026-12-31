@@ -1,0 +1,20 @@
+meta {
+  name: Get Cars B2B
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://product-api.finn.com/cars?offset=0&limit=900
+  body: none
+  auth: inherit
+}
+
+params:query {
+  offset: 0
+  limit: 900
+}
+
+headers {
+  x-finn-actor: finn-b2b-portal
+}

@@ -1,56 +1,29 @@
 import requests
 import json
-import time
-import os
 from datetime import datetime
+import os
 
+def fetch_and_save(actor: str):
+    # url = "https://product-api.finn.com/cars?offset=0&limit=900"
+    url = "https://www.finn.com/api/cars?offset=0&limit=900"
+    headers = {"x-finn-actor": actor}
 
-def fetch_data(base_url, offset, limit):
-    """Fetch data from the API with pagination."""
-    results = []
-    params = {"offset": offset, "limit": limit}
-    
-    while True:
-        response = requests.get(base_url, params=params)
-        if response.status_code != 200:
-            print(f"Failed to fetch data: {response.status_code}")
-            break
-        
-        data = response.json()
-        cars = data.get("cars", [])
-        results.extend(cars)
-        
-        total_results = data.get("total_results", 0)
-        save_to_file(data, params["offset"])
-        
-        if params["offset"] + limit >= total_results:
-            break
-        
-        params["offset"] += limit
-        time.sleep(1)  # Small delay to avoid hitting rate limits
+    response = requests.get(url, headers=headers)
+    response.raise_for_status()  # raise error if request fails
 
-def save_to_file(data, offset):
-    """Save JSON response to a file with a timestamp and offset."""
+    data = response.json()
+
+    # create timestamped filename
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"finn_cars_offset{offset}_{timestamp}.json"
-    
-    os.makedirs("/Users/niklaskappler/Projects/niklaskappler/finn-lytics/data", exist_ok=True)
-    file_path = os.path.join("/Users/niklaskappler/Projects/niklaskappler/finn-lytics/data", filename)
-    
-    with open(file_path, "w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4)
-    
-    print(f"Saved data to {file_path}")
+    filename = f"cars_{actor}_{timestamp}.json"
 
-def main():
-    """Run the API crawling once."""
-    base_url = "https://product-api.finn.com/cars"
-    offset = 171
-    limit = 9
-    
-    print(f"Fetching data at {datetime.now()}...")
-    fetch_data(base_url, offset, limit)
-    print("Crawling completed.")
+    # save to disk
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+    print(f"Saved response for {actor} -> {filename}")
 
 if __name__ == "__main__":
-    main()
+    actors = ["finn-b2b-portal", "ops_b2c_customerportal"]
+    for actor in actors:
+        fetch_and_save(actor)

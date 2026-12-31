@@ -11,6 +11,18 @@ const compat = new FlatCompat({
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    rules: {
+      // allow `_`-prefixed intentionally unused vars (e.g. omitting keys via destructuring)
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
+    },
+  },
+  {
+    // the importer handles untyped raw scraper JSON
+    files: ["lib/ingest/**"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
+  { ignores: ["data/**", "db/**", ".playwright-mcp/**"] },
 ];
 
 export default eslintConfig;
