@@ -1,0 +1,25 @@
+meta {
+  name: Untitled 1
+  type: http
+  seq: 3
+}
+
+get {
+  url: https://www.finn.com/api/cars?offset=0&limit=900
+  body: none
+  auth: inherit
+}
+
+params:query {
+  offset: 0
+  limit: 900
+}
+
+headers {
+  x-finn-actor: ua_frontend
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

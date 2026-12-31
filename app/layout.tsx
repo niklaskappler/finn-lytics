@@ -1,76 +1,58 @@
-import DeployButton from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
-import HeaderAuth from "@/components/header-auth";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { hasEnvVars } from "@/utils/supabase/check-env-vars";
-import { Geist } from "next/font/google";
-import { ThemeProvider } from "next-themes";
-import Link from "next/link";
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { get } from "@/lib/db";
+import { getI18n } from "@/lib/i18n/server";
+import { I18nProvider } from "@/lib/i18n/client";
+import AppShell from "@/components/nav/AppShell";
+import { ChartDataProvider } from "@/components/ChartContext";
+import { noDataSpans } from "@/lib/queries/explore";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-export const metadata = {
-  metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+export const metadata: Metadata = {
+  title: "finn-lytics",
+  description: "Analytics workbench for FINN car subscription offers",
 };
 
-const geistSans = Geist({
-  display: "swap",
-  subsets: ["latin"],
-});
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+function unread(): number {
+  try {
+    return get<{ n: number }>("SELECT count(*) n FROM alert_hits WHERE read = 0")?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** time of the latest scraped snapshot, e.g. "29.12. 11:00" */
+function lastImport(locale: string): string | null {
+  try {
+    const ts = get<{ ts: string | null }>("SELECT max(ts) ts FROM snapshots WHERE n_cars > 0")?.ts;
+    if (!ts) return null;
+    const [d, h] = ts.split(" ");
+    const [, m, day] = d.split("-");
+    return locale === "de" ? `${day}.${m}. ${h}` : `${day}/${m} ${h}`;
+  } catch {
+    return null;
+  }
+}
+
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { locale } = await getI18n();
+  const unreadAlerts = unread();
+  let spans: [number, number][] = [];
+  try { spans = noDataSpans(); } catch { /* empty DB */ }
   return (
-    <html lang="en" className={geistSans.className} suppressHydrationWarning>
-      <body className="bg-background text-foreground">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <main className="min-h-screen flex flex-col items-center">
-            <div className="flex-1 w-full flex flex-col gap-20 items-center">
-              <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-                <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-                  <div className="flex gap-5 items-center font-semibold">
-                    <Link href={"/"}>Next.js Supabase Starter</Link>
-                    <div className="flex items-center gap-2">
-                      <DeployButton />
-                    </div>
-                  </div>
-                  {!hasEnvVars ? <EnvVarWarning /> : <HeaderAuth />}
-                </div>
-              </nav>
-              <div className="flex flex-col gap-20 max-w-5xl p-5">
-                {children}
-              </div>
-
-              <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-                <p>
-                  Powered by{" "}
-                  <a
-                    href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-                    target="_blank"
-                    className="font-bold hover:underline"
-                    rel="noreferrer"
-                  >
-                    Supabase
-                  </a>
-                </p>
-                <ThemeSwitcher />
-              </footer>
-            </div>
-          </main>
-        </ThemeProvider>
+    <html lang={locale}>
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <I18nProvider locale={locale}>
+          <ChartDataProvider spans={spans}>
+            <AppShell unreadAlerts={unreadAlerts} lastImport={lastImport(locale)}>{children}</AppShell>
+          </ChartDataProvider>
+        </I18nProvider>
       </body>
     </html>
   );
