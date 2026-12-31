@@ -1,0 +1,3 @@
+# pnpm 10+: dependencies allowed to run install scripts
+allowBuilds:
+  sharp: true

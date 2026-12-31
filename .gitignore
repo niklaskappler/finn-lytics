@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# finn-lytics: raw scrape files, local database, logs (never commit data)
+/data/
+/db/
+*.db
+*.db-shm
+*.db-wal
+logs.txt
+cars_*.json
+
+# local tooling
+.idea/
+/.playwright-mcp/
+/.next-*/
